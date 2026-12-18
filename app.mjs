@@ -22,7 +22,10 @@ function select() {
   el("group").replaceChildren(new Option("全部分类",""),
     ...Array.from(new Set(rows.map(r=>r.title)),t=>new Option(t,t)))
   el("form").hidden=!rows.some(r=>r.je)
-  el("summary").textContent=rows.length ? rows.length+" 个词条 · "+(el("group").length-1)+" 个分类" : "请选择 Markdown 词表，开始第一次复习。"
+  const exercise=rows.some(r=>r.prompt)
+  el("direction").hidden=exercise
+  const unit=exercise ? " 道题" : " 个词条"
+  el("summary").textContent=rows.length ? rows.length+unit+" · "+(el("group").length-1)+" 个分类" : "请选择 Markdown 词表，开始第一次复习。"
 }
 function menu(key=read("last","")) {
   el("home").hidden=false
@@ -71,7 +74,7 @@ function day() {
 }
 el("start").onclick=()=>{
   const deck=el("deck").value, group=el("group").value
-  const reverse=!!el("direction").selectedIndex
+  const reverse=!el("direction").hidden && !!el("direction").selectedIndex
   const combined=!el("form").hidden && !!el("form").selectedIndex
   const mode=el("mode").selectedIndex
   const rows=rowsFor(deck).filter(r=>!group || r.title===group)
@@ -97,8 +100,9 @@ function render(show=false) {
   const r=queue[0], french=combined && r.je ? r.fr+" · "+r.je : r.fr
   el("count").textContent="已完成 "+(total-queue.length)+" / "+total+" · 剩余 "+queue.length
   el("bar").value=(total-queue.length)/total
-  el("prompt").textContent=reverse?r.zh:french
-  el("answer").textContent=show?(reverse?french:r.zh):""
+  el("prompt").classList.toggle("exercise",!!r.prompt)
+  el("prompt").textContent=r.prompt ?? (reverse?r.zh:french)
+  el("answer").textContent=show?(r.answer ?? (reverse?french:r.zh)):""
   el("note").textContent=show?[r.ipa,r.note].filter(Boolean).join("  "):""
   el("ratings").hidden=!show
   el("question").hidden=show

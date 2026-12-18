@@ -8,6 +8,13 @@ export function parse(md) {
     if (!headers.length) { headers = cells; continue }
     if (/^:?-{2,}/.test(cells[0])) continue
     const d = Object.fromEntries(headers.map((h,i)=>[h,cells[i]]))
+    if (d.题目 && d.答案 && d.ID) {
+      if (seen.has(d.ID)) throw Error("题号重复："+d.ID)
+      seen.add(d.ID)
+      rows.push({id:d.ID,title,prompt:d.题目.replaceAll("<br>","\n"),
+        answer:d.答案,note:d.说明?.replaceAll("<br>","\n")})
+      continue
+    }
     const verb = d["动词不定式（IPA）"]
     const fr = d.法语 || verb?.replace(/\s+\/.*$/,"")
     const zh = d.中文 || d.中文意思

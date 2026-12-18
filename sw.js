@@ -1,6 +1,6 @@
 importScripts("./catalog.js")
 const prefix="fr-pocket:"+self.registration.scope+":"
-const version=prefix+"1"
+const version=prefix+"2"
 const files=["./","./index.html","./catalog.js","./app.mjs","./deck.mjs","./icon.svg","./app.webmanifest",
   ...self.catalog.map(([,file])=>"./vocabulary/"+file)]
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(keys=>
