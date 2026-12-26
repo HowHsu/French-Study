@@ -7,6 +7,7 @@ self.catalog = [
   ["阅读词汇", "vocab-yuedu.md"],
   ["A1–B2 分级词汇", "vocab-a1-b2.md"],
   ["TCF Canada 口语", "vocab-tcf-canada-speaking.md"],
+  ["阅读前 20 题汇总", "yuedu/ce-q1-20.md"],
   ["阅读 CE 01", "yuedu/ce-01.md"],
   ["阅读 CE 02", "yuedu/ce-02.md"],
   ["阅读 CE 03", "yuedu/ce-03.md"],
