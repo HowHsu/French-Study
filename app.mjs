@@ -17,10 +17,26 @@ const history = read("history",{})
 const source = read("source",{})
 for (const key of ["repo","branch","path"]) if(source[key]) el(key).value=source[key]
 
+const BATCH = 50
+const baseTitle = t=>t.replace(/\s*·\s*第\s*\d+\s*组.*$/,"")
+function updateBatch() {
+  const rows = rowsFor(el("deck").value), group = el("group").value
+  const pool = rows.filter(r=>!group || baseTitle(r.title)===group)
+  const need = !rows.some(r=>r.prompt) && pool.length>BATCH
+  el("batchWrap").hidden=!need
+  if(!need) { el("batch").replaceChildren(new Option("全部","")); return }
+  const opts=[new Option("全部分组（共 "+pool.length+" 条）","")]
+  for(let i=0;i<pool.length;i+=BATCH) {
+    const end=Math.min(i+BATCH,pool.length), g=i/BATCH+1
+    opts.push(new Option("第 "+g+" 组（"+(i+1)+"–"+end+" · "+(end-i)+" 条）",String(i)))
+  }
+  el("batch").replaceChildren(...opts)
+}
 function select() {
   const rows = rowsFor(el("deck").value)
   el("group").replaceChildren(new Option("全部分类",""),
-    ...Array.from(new Set(rows.map(r=>r.title)),t=>new Option(t,t)))
+    ...Array.from(new Set(rows.map(r=>baseTitle(r.title))),t=>new Option(t,t)))
+  updateBatch()
   el("form").hidden=!rows.some(r=>r.je)
   const exercise=rows.some(r=>r.prompt)
   el("direction").hidden=exercise
@@ -38,6 +54,7 @@ function menu(key=read("last","")) {
   select()
 }
 el("deck").onchange=select
+el("group").onchange=updateBatch
 function add(name,id,md) {
   const rows=parse(md)
   save(id,rows)
@@ -73,12 +90,13 @@ function day() {
   return Date.UTC(t.getFullYear(),t.getMonth(),t.getDate())/86400000
 }
 el("start").onclick=()=>{
-  const deck=el("deck").value, group=el("group").value
+  const deck=el("deck").value, group=el("group").value, batch=el("batch").value
   const reverse=!el("direction").hidden && !!el("direction").selectedIndex
   const combined=!el("form").hidden && !!el("form").selectedIndex
   const mode=el("mode").selectedIndex
-  const rows=rowsFor(deck).filter(r=>!group || r.title===group)
-    .map(r=>({...r,key:JSON.stringify([deck,r.id,reverse,combined])}))
+  let pool=rowsFor(deck).filter(r=>!group || baseTitle(r.title)===group)
+  if(batch!=="") pool=pool.slice(Number(batch),Number(batch)+BATCH)
+  const rows=pool.map(r=>({...r,key:JSON.stringify([deck,r.id,reverse,combined])}))
   let queue=rows
   if(mode===0) {
     const due=rows.filter(r=>history[r.key]?.due<=day()).sort((a,b)=>history[a.key].due-history[b.key].due)
