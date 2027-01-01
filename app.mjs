@@ -17,19 +17,31 @@ const history = read("history",{})
 const source = read("source",{})
 for (const key of ["repo","branch","path"]) if(source[key]) el(key).value=source[key]
 
-const BATCH = 50
 const baseTitle = t=>t.replace(/\s*·\s*第\s*\d+\s*组.*$/,"")
+function balancedSlices(n) {
+  if(n<=40) return []
+  let k=Math.max(2,Math.round(n/32))
+  for(const c of [k,k-1,k+1])
+    if(c>=2 && n%c===0 && n/c>=28 && n/c<=38) { k=c; break }
+  const q=Math.floor(n/k), rem=n%k, out=[]
+  for(let g=0,pos=0;g<k;g++) {
+    const len=q+(g<rem?1:0)
+    out.push([pos,pos+len])
+    pos+=len
+  }
+  return out
+}
 function updateBatch() {
   const rows = rowsFor(el("deck").value), group = el("group").value
   const pool = rows.filter(r=>!group || baseTitle(r.title)===group)
-  const need = !rows.some(r=>r.prompt) && pool.length>BATCH
+  const slices = rows.some(r=>r.prompt) ? [] : balancedSlices(pool.length)
+  const need = slices.length>1
   el("batchWrap").hidden=!need
   if(!need) { el("batch").replaceChildren(new Option("全部","")); return }
-  const opts=[new Option("全部分组（共 "+pool.length+" 条）","")]
-  for(let i=0;i<pool.length;i+=BATCH) {
-    const end=Math.min(i+BATCH,pool.length), g=i/BATCH+1
-    opts.push(new Option("第 "+g+" 组（"+(i+1)+"–"+end+" · "+(end-i)+" 条）",String(i)))
-  }
+  const opts=[new Option("全部分组（共 "+pool.length+" 条 · "+slices.length+" 组）","")]
+  slices.forEach(([a,b],idx)=>{
+    opts.push(new Option("第 "+(idx+1)+" 组（"+(a+1)+"–"+b+" · "+(b-a)+" 条）",a+":"+b))
+  })
   el("batch").replaceChildren(...opts)
 }
 function select() {
@@ -95,7 +107,10 @@ el("start").onclick=()=>{
   const combined=!el("form").hidden && !!el("form").selectedIndex
   const mode=el("mode").selectedIndex
   let pool=rowsFor(deck).filter(r=>!group || baseTitle(r.title)===group)
-  if(batch!=="") pool=pool.slice(Number(batch),Number(batch)+BATCH)
+  if(batch!=="") {
+    const [a,b]=batch.split(":").map(Number)
+    pool=pool.slice(a,b)
+  }
   const rows=pool.map(r=>({...r,key:JSON.stringify([deck,r.id,reverse,combined])}))
   let queue=rows
   if(mode===0) {
